@@ -1,41 +1,26 @@
 \<!DOCTYPE html>
 
-\<html lang="ja">
-\<head>
-\<meta charset="UTF-8">
-\<meta name="viewport" content="width=device-width, initial-scale=1">
-\<title>MIC SPEAKER\</title>
-\<style>
-body {
-&#x20; background: #071827;
-&#x20; color: white;
-&#x20; font-family: sans-serif;
-&#x20; text-align: center;
-&#x20; padding: 40px 15px;
-}
-h1 { color: #5bc7e7; }
-button {
-&#x20; padding: 18px 35px;
-&#x20; margin: 15px;
-&#x20; font-size: 20px;
-&#x20; border: none;
-&#x20; border-radius: 12px;
-&#x20; background: #5bc7e7;
-&#x20; color: #071827;
-}
-\#status { margin-top: 25px; }
-\</style>
+\<html lang="ja"> \<head> \<meta charset="UTF-8"> \<meta name="viewport" content="width=device-width, initial-scale=1"> \<title>MIC SPEAKER\</title>
+
+\<style> \* {   box-sizing: border-box; }  body {   background: #071827;   color: white;   font-family: sans-serif;   text-align: center;   padding: 40px 15px; }  h1 {   color: #5bc7e7;   font-size: 32px; }  button {   width: 80%;   max-width: 300px;   padding: 18px;   margin: 12px;   font-size: 20px;   font-weight: bold;   border: none;   border-radius: 12px;   background: #5bc7e7;   color: #071827; }  button\:disabled {   opacity: 0.4; }  #stop {   background: #d99a55; }  #status {   margin-top: 30px;   font-size: 18px; }  #volume {   width: 80%;   max-width: 300px; } \</style>
+
 \</head>
+
 \<body>
 
 \<h1>MIC SPEAKER\</h1>
 \<p>マイク音声リアルタイム出力\</p>
 
+\<p>音量\</p>
+\<input type="range" id="volume" min="0" max="1.5" step="0.05" value="0.5">
+
+\<br>\<br>
+
 \<button id="start">START\</button>
-\<button id="stop">STOP\</button>
+\<button id="stop" disabled>STOP\</button>
 
 \<p id="status">停止中\</p>
 
-\<script> let stream; let audioContext;  document.getElementById("start").onclick = async () => {   try {     stream = await navigator.mediaDevices.getUserMedia({       audio: {         echoCancellation: false,         noiseSuppression: false,         autoGainControl: false       }     });      audioContext = new AudioContext();     await audioContext.resume();      const source = audioContext.createMediaStreamSource(stream);     const gain = audioContext.createGain();      gain.gain.value = 0.7;      source.connect(gain);     gain.connect(audioContext.destination);      document.getElementById("status").textContent = "● LIVE";   } catch (error) {     document.getElementById("status").textContent =       "エラー: " + error.message;   } };  document.getElementById("stop").onclick = () => {   if (stream) {     stream.getTracks().forEach(track => track.stop());   }   if (audioContext) {     audioContext.close();   }   document.getElementById("status").textContent = "停止中"; }; \</script>
+\<script> let audioContext = null; let microphone = null; let gainNode = null; let stream = null;  const startButton = document.getElementById("start"); const stopButton = document.getElementById("stop"); const statusText = document.getElementById("status"); const volumeSlider = document.getElementById("volume");  startButton.addEventListener("click", async () => {   try {     statusText.textContent = "マイクに接続中...";      // マイクへのアクセス     stream = await navigator.mediaDevices.getUserMedia({       audio: {         echoCancellation: false,         noiseSuppression: false,         autoGainControl: false       }     });      // 音声処理を開始     audioContext = new (window\.AudioContext || window\.webkitAudioContext)();      await audioContext.resume();      // マイク入力     microphone = audioContext.createMediaStreamSource(stream);      // 音量調整     gainNode = audioContext.createGain();     gainNode.gain.value = Number(volumeSlider.value);      // スピーカーへ出力     microphone.connect(gainNode);     gainNode.connect(audioContext.destination);      startButton.disabled = true;     stopButton.disabled = false;      statusText.textContent = "● LIVE - 音声出力中";    } catch (error) {     statusText.textContent = "エラー: " + error.message;      if (stream) {       stream.getTracks().forEach(track => track.stop());       stream = null;     }      if (audioContext) {       await audioContext.close();       audioContext = null;     }   } });  // 音量調整 volumeSlider.addEventListener("input", () => {   if (gainNode) {     gainNode.gain.value = Number(volumeSlider.value);   } });  // 停止 stopButton.addEventListener("click", async () => {   if (stream) {     stream.getTracks().forEach(track => track.stop());     stream = null;   }    if (audioContext) {     await audioContext.close();     audioContext = null;   }    microphone = null;   gainNode = null;    startButton.disabled = false;   stopButton.disabled = true;    statusText.textContent = "停止中"; }); \</script>
 
 \</body> \</html>
