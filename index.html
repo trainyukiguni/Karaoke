@@ -1,0 +1,41 @@
+\<!DOCTYPE html>
+
+\<html lang="ja">
+\<head>
+\<meta charset="UTF-8">
+\<meta name="viewport" content="width=device-width, initial-scale=1">
+\<title>MIC SPEAKER\</title>
+\<style>
+body {
+&#x20; background: #071827;
+&#x20; color: white;
+&#x20; font-family: sans-serif;
+&#x20; text-align: center;
+&#x20; padding: 40px 15px;
+}
+h1 { color: #5bc7e7; }
+button {
+&#x20; padding: 18px 35px;
+&#x20; margin: 15px;
+&#x20; font-size: 20px;
+&#x20; border: none;
+&#x20; border-radius: 12px;
+&#x20; background: #5bc7e7;
+&#x20; color: #071827;
+}
+\#status { margin-top: 25px; }
+\</style>
+\</head>
+\<body>
+
+\<h1>MIC SPEAKER\</h1>
+\<p>マイク音声リアルタイム出力\</p>
+
+\<button id="start">START\</button>
+\<button id="stop">STOP\</button>
+
+\<p id="status">停止中\</p>
+
+\<script> let stream; let audioContext;  document.getElementById("start").onclick = async () => {   try {     stream = await navigator.mediaDevices.getUserMedia({       audio: {         echoCancellation: false,         noiseSuppression: false,         autoGainControl: false       }     });      audioContext = new AudioContext();     await audioContext.resume();      const source = audioContext.createMediaStreamSource(stream);     const gain = audioContext.createGain();      gain.gain.value = 0.7;      source.connect(gain);     gain.connect(audioContext.destination);      document.getElementById("status").textContent = "● LIVE";   } catch (error) {     document.getElementById("status").textContent =       "エラー: " + error.message;   } };  document.getElementById("stop").onclick = () => {   if (stream) {     stream.getTracks().forEach(track => track.stop());   }   if (audioContext) {     audioContext.close();   }   document.getElementById("status").textContent = "停止中"; }; \</script>
+
+\</body> \</html>
